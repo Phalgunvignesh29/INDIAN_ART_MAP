@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Art Map of India</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --teal:#0f5257;
+    --coral:#e0653a;
+    --sand:#faf3e6;
+    --ink:#212423;
+    --card:#ffffff;
+    --gold:#d9a441;
+  }
+  * { box-sizing: border-box; }
+  body{
+    margin:0;
+    font-family: 'Trebuchet MS', 'Verdana', sans-serif;
+    background: var(--sand);
+    color: var(--ink);
+  }
+  header{
+    background: linear-gradient(135deg, var(--teal), #0a3b3f);
+    color: #fff;
+    padding: 28px 32px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header .title-block h1{
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  header .title-block p{
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+    color: #cfe8e6;
+    max-width: 560px;
+  }
+  header .badge{
+    background: var(--coral);
+    color: #fff;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  #map{
+    height: 520px;
+    width: 100%;
+    border-top: 4px solid var(--coral);
+    border-bottom: 4px solid var(--coral);
+  }
+  #strip-wrap{
+    background: var(--sand);
+    padding: 20px 24px 30px;
+  }
+  #strip-wrap h2{
+    margin: 0 0 14px;
+    font-size: 1.1rem;
+    color: var(--teal);
+  }
+  #strip{
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+  }
+  .card{
+    flex: 0 0 220px;
+    background: var(--card);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+    border: 2px solid transparent;
+  }
+  .card:hover{ transform: translateY(-4px); border-color: var(--coral); }
+  .card img{
+    width: 100%; height: 130px; object-fit: cover; display:block;
+    background: #ddd;
+  }
+  .card .card-body{ padding: 10px 12px 14px; }
+  .card h3{
+    margin: 0 0 3px; font-size: 0.95rem; color: var(--teal);
+  }
+  .card .region{
+    font-size: 0.72rem; color: var(--coral); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;
+  }
+  .card p{ font-size: 0.78rem; line-height: 1.3; margin: 0; color: #444; }
+  footer{
+    background: var(--teal); color: #cfe8e6;
+    font-size: 0.75rem; text-align: center; padding: 10px;
+  }
+  .leaflet-popup-content{ margin: 10px; }
+  .popup-img{ width: 210px; height: 130px; object-fit: cover; border-radius: 6px; border: 2px solid var(--gold); }
+  .popup-title{ font-weight: 700; color: var(--teal); margin: 8px 0 2px; font-size: 1rem; }
+  .popup-region{ font-size: 0.72rem; color: var(--coral); font-weight: 700; text-transform: uppercase; margin-bottom: 6px;}
+  .popup-desc{ font-size: 0.8rem; line-height: 1.3; color: #333; }
+  @media (max-width: 800px){
+    #map{ height: 380px; }
+    .card{ flex: 0 0 180px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>Art Map of India</h1>
+    <p>Eight regional painting traditions plotted across India — tap a card or a marker to explore.</p>
+  </div>
+  <div class="badge">Interactive Art Map</div>
+</header>
+
+<div id="map"></div>
+
+<div id="strip-wrap">
+  <h2>Explore by location</h2>
+  <div id="strip"></div>
+</div>
+
+<footer>Map data © OpenStreetMap contributors · Images © Wikimedia Commons contributors</footer>
+
+<script>
+const artLocations = [
+  {
+    name: "Phad Painting",
+    region: "Bhilwara / Shahpura, Rajasthan",
+    lat: 25.3466, lng: 74.6326,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Pabuji%20ka%20phad%2003.JPG",
+    desc: "A narrative scroll style painted by the Joshi family of Bhilwara, depicting the exploits of folk deities like Pabuji across a single long cloth. Priest-singers called Bhopas once carried these scrolls village to village, singing the story panel by panel."
+  },
+  {
+    name: "Cheriyal Scroll Painting",
+    region: "Cheriyal, Telangana",
+    lat: 18.0333, lng: 79.1500,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Cheriyal%20painting%20-%20toddy%20tappers.jpg",
+    desc: "A stylised scroll art from the Nakashi community, painted in bold reds and used by travelling balladeers to narrate Hindu epics and local folklore panel by panel, much like an early comic strip."
+  },
+  {
+    name: "Kalighat Painting",
+    region: "Kolkata, West Bengal",
+    lat: 22.5193, lng: 88.3425,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Kalighat%2C%20Kolkata%20%28Calcutta%29%2C%20West%20Bengal%2C%20India%20-%20Kali%20-%20Google%20Art%20Project.jpg",
+    desc: "Originating near the Kalighat Kali Temple in the 19th century, this style used quick bold outlines and flat washes of colour on paper — sold as souvenirs to pilgrims and later famous for its sharp social satire."
+  },
+  {
+    name: "Mysore Painting",
+    region: "Mysore, Karnataka",
+    lat: 12.2958, lng: 76.6394,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Mysore%20painting.jpg",
+    desc: "A classical South Indian style patronised by the Mysore Wodeyar rulers, known for delicate lines, muted colours and gesso work overlaid with gold leaf, mostly depicting Hindu deities."
+  },
+  {
+    name: "Ajanta Cave Frescoes",
+    region: "Ajanta, Maharashtra",
+    lat: 20.5519, lng: 75.7033,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Ajanta%20painting.jpg",
+    desc: "Among the oldest surviving Indian paintings, these Buddhist murals date from roughly the 2nd century BCE to 6th century CE, painted on rock-cut cave walls using natural earth pigments."
+  },
+  {
+    name: "Kangra Painting",
+    region: "Kangra, Himachal Pradesh",
+    lat: 32.0998, lng: 76.2691,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Sansar%20chand.jpg",
+    desc: "A Pahari miniature style from the Himalayan foothills, prized for soft colours, lyrical landscapes and romantic scenes from Krishna's life, flourishing under the patronage of Raja Sansar Chand."
+  },
+  {
+    name: "Pichwai Painting",
+    region: "Nathdwara, Rajasthan",
+    lat: 24.9333, lng: 73.8167,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Pichwai%20painting.jpg",
+    desc: "Large devotional cloth paintings hung behind the idol of Shrinathji in Nathdwara's temple, richly detailed with festival scenes, lotus motifs and gold accents, repainted to match each season's ritual."
+  },
+  {
+    name: "Manjusha Art",
+    region: "Bhagalpur, Bihar",
+    lat: 25.2445, lng: 86.9718,
+    img: "https://commons.wikimedia.org/wiki/Special:FilePath/Manjusha%20art.jpg",
+    desc: "A folk art unique to the Anga region of Bihar, traditionally painted on boxes and scrolls for the Bishahari snake-deity festival, using a limited palette of pink, green, yellow and black in simple triangular figures."
+  }
+];
+
+const map = L.map('map', { scrollWheelZoom: false }).setView([23.5, 80.5], 5);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  maxZoom: 18
+}).addTo(map);
+
+const strip = document.getElementById('strip');
+const markers = [];
+
+artLocations.forEach((loc) => {
+  const popupHtml = `
+    <img class="popup-img" src="${loc.img}" alt="${loc.name}" loading="lazy"><br>
+    <div class="popup-title">${loc.name}</div>
+    <div class="popup-region">${loc.region}</div>
+    <div class="popup-desc">${loc.desc}</div>
+  `;
+  const marker = L.circleMarker([loc.lat, loc.lng], {
+    radius: 9,
+    fillColor: '#e0653a',
+    color: '#ffffff',
+    weight: 2,
+    fillOpacity: 0.95
+  }).addTo(map).bindPopup(popupHtml, { maxWidth: 260 });
+  markers.push(marker);
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <img src="${loc.img}" alt="${loc.name}" loading="lazy">
+    <div class="card-body">
+      <h3>${loc.name}</h3>
+      <div class="region">${loc.region}</div>
+      <p>${loc.desc}</p>
+    </div>
+  `;
+  card.addEventListener('click', () => {
+    map.setView([loc.lat, loc.lng], 7);
+    marker.openPopup();
+  });
+  strip.appendChild(card);
+});
+</script>
+
+</body>
+</html>
